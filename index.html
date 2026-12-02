@@ -6,52 +6,7 @@
 <!-- Seite soll nicht in Suchmaschinen auftauchen (kein echter Zugriffsschutz!) -->
 <meta name="robots" content="noindex, nofollow">
 <title>Unterrichtsmaterialien</title>
-<style>
-  :root {
-    --bg: #f5f6f8; --card: #ffffff; --text: #1c2330; --muted: #5d6676;
-    --accent: #2457d6; --accent-text: #ffffff; --line: #dfe3ea; --chip: #e8edf8;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12151b; --card: #1b2029; --text: #eef1f6; --muted: #9aa4b5;
-      --accent: #6b94ff; --accent-text: #0d1220; --line: #2b3240; --chip: #252d3d;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { margin: 0 0 4px; font-size: 2rem; line-height: 1.2; }
-  .sub { margin: 0 0 24px; color: var(--muted); }
-  .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-  input[type=search] {
-    flex: 1 1 240px; min-height: 48px; padding: 0 14px; font-size: 1rem;
-    border: 1px solid var(--line); border-radius: 12px;
-    background: var(--card); color: var(--text);
-  }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
-    background: var(--chip); color: var(--text); font: inherit; cursor: pointer;
-  }
-  .chip[aria-pressed=true] { background: var(--accent); color: var(--accent-text); }
-  h2 { margin: 32px 0 12px; font-size: 1.15rem; color: var(--muted); font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-  a.card {
-    display: flex; flex-direction: column; gap: 6px; padding: 18px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    color: inherit; text-decoration: none; min-height: 96px;
-  }
-  a.card:hover, a.card:focus-visible { border-color: var(--accent); outline: none; }
-  a.card:active { transform: scale(.99); }
-  .card .t { font-weight: 650; font-size: 1.05rem; }
-  .card .d { color: var(--muted); font-size: .95rem; }
-  .card .go { margin-top: auto; color: var(--accent); font-weight: 600; font-size: .95rem; }
-  .leer { color: var(--muted); padding: 24px 0; }
-  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
-</style>
+<link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <main>
@@ -68,97 +23,9 @@
   <footer>Tipp: Seite zum Home-Bildschirm hinzufügen (Teilen → «Zum Home-Bildschirm»).</footer>
 </main>
 
+<!-- Startseite: zeigt alle Fächer. Mit ?fach=Physik in der Adresse wird nur ein Fach gezeigt. -->
+<script>window.SEITENKONFIG = { basis: "", fach: new URLSearchParams(location.search).get("fach") || "" };</script>
 <script src="materialien.js"></script>
-<script>
-(function () {
-  var liste = document.getElementById("liste");
-  var chips = document.getElementById("chips");
-  var suche = document.getElementById("suche");
-  var aktivesFach = "";
-
-  document.getElementById("titel").textContent = SEITE.titel || "Unterrichtsmaterialien";
-  document.getElementById("untertitel").textContent = SEITE.untertitel || "";
-  document.title = SEITE.titel || document.title;
-
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
-
-  // Pfad sicher kodieren (Leerzeichen, Umlaute), Schrägstriche bleiben
-  function pfad(p) {
-    return String(p).split("/").map(encodeURIComponent).join("/");
-  }
-
-  function anzeigename(m) {
-    if (m.titel) return m.titel;
-    var n = String(m.datei).split("/").pop().replace(/\.html?$/i, "");
-    return n.replace(/[-_]+/g, " ");
-  }
-
-  var faecher = [];
-  MATERIALIEN.forEach(function (m) {
-    var f = m.fach || "";
-    if (f && faecher.indexOf(f) === -1) faecher.push(f);
-  });
-
-  function chipsZeichnen() {
-    chips.textContent = "";
-    if (faecher.length < 2) return;
-    ["Alle"].concat(faecher).forEach(function (f) {
-      var wert = f === "Alle" ? "" : f;
-      var b = el("button", "chip", f);
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(aktivesFach === wert));
-      b.addEventListener("click", function () { aktivesFach = wert; render(); });
-      chips.appendChild(b);
-    });
-  }
-
-  function render() {
-    chipsZeichnen();
-    var q = suche.value.trim().toLowerCase();
-    var treffer = MATERIALIEN.filter(function (m) {
-      if (aktivesFach && (m.fach || "") !== aktivesFach) return false;
-      if (!q) return true;
-      return (anzeigename(m) + " " + (m.beschreibung || "") + " " + (m.fach || ""))
-        .toLowerCase().indexOf(q) !== -1;
-    });
-
-    liste.textContent = "";
-    if (!treffer.length) {
-      liste.appendChild(el("p", "leer",
-        MATERIALIEN.length ? "Nichts gefunden." : "Noch keine Materialien eingetragen (Datei materialien.js)."));
-      return;
-    }
-
-    var gruppen = {}, reihenfolge = [];
-    treffer.forEach(function (m) {
-      var g = m.fach || "Weitere";
-      if (!gruppen[g]) { gruppen[g] = []; reihenfolge.push(g); }
-      gruppen[g].push(m);
-    });
-
-    reihenfolge.forEach(function (g) {
-      if (reihenfolge.length > 1) liste.appendChild(el("h2", null, g));
-      var grid = el("div", "grid");
-      gruppen[g].forEach(function (m) {
-        var a = el("a", "card");
-        a.href = pfad(m.datei);
-        a.appendChild(el("span", "t", anzeigename(m)));
-        if (m.beschreibung) a.appendChild(el("span", "d", m.beschreibung));
-        a.appendChild(el("span", "go", "Öffnen →"));
-        grid.appendChild(a);
-      });
-      liste.appendChild(grid);
-    });
-  }
-
-  suche.addEventListener("input", render);
-  render();
-})();
-</script>
+<script src="uebersicht.js"></script>
 </body>
 </html>

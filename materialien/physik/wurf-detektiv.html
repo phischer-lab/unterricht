@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wurf-Detektiv</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Laborinstrument — links das Video als Messfläche, rechts vier Diagramme; oben eine schmale Bedienleiste */
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --ink:#18232b; --muted:#5b6b75; --line:#d5dde2;
+  --accent:#0e6f8a; --xcol:#b4531f; --ycol:#0e6f8a; --grid:#e6ecef; --warn:#9a5b00;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11181d; --panel:#182229; --ink:#e3ebef; --muted:#93a4ae; --line:#2d3b44;
+  --accent:#5fbcd6; --xcol:#f08a4b; --ycol:#5fbcd6; --grid:#22303a; --warn:#e0a54a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11181d; --panel:#182229; --ink:#e3ebef; --muted:#93a4ae; --line:#2d3b44;
+  --accent:#5fbcd6; --xcol:#f08a4b; --ycol:#5fbcd6; --grid:#22303a; --warn:#e0a54a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-display);font-size:1.7rem;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.field{display:grid;gap:3px;font-size:.8rem;color:var(--muted)}
+.field input,.field select{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:7.5em}
+button,.filebtn{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover,.filebtn:hover{border-color:var(--accent)}
+button:focus-visible,.filebtn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:10px;min-width:0}
+.stage canvas{width:100%;height:auto;background:#0b0f12;border-radius:4px;cursor:crosshair;display:block}
+.status{font-size:.88rem;color:var(--muted);min-height:2.6em}
+.status b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.plot{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.plot h3{font-family:var(--f-display);font-size:.9rem;margin:0 0 4px;font-weight:600}
+.plot canvas{width:100%;height:auto;display:block}
+.result{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);margin-top:2px;min-height:1.3em}
+.result b{color:var(--ink)}
+.warn{color:var(--warn)}
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto}
+table{border-collapse:collapse;font-family:var(--f-mono);font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{padding:3px 12px 3px 0;text-align:right;border-bottom:1px solid var(--grid)}
+th{color:var(--muted);font-weight:500;font-family:var(--f-body)}
+.how{font-size:.88rem;color:var(--muted);max-width:75ch}
+.how ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:3px}
+.tag{display:inline-block;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wurf-Detektiv <span class="tag" id="srcTag">Beispiel</span></h1>
+    <p class="lead">Ein Wurf in Zeitlupe, Bild für Bild ausgemessen. Laden Sie Ihr eigenes Video, setzen Sie den Massstab und klicken Sie in jedem Bild auf den Ball. Die Diagramme zeigen, was in <i>x</i> und was in <i>y</i> geschieht. Das Video bleibt auf Ihrem Gerät, es wird nirgends hochgeladen.</p>
+  </header>
+
+  <div class="bar">
+    <label class="filebtn" for="file">Video laden …<input type="file" id="file" accept="video/*"></label>
+    <label class="field" for="fps">Bildrate der Datei (fps)<input id="fps" type="number" min="1" step="1" value="30"></label>
+    <label class="field" for="slow">Zeitlupenfaktor<select id="slow"><option value="1">1 (normal)</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
+    <label class="field" for="step">Bilder pro Klick<input id="step" type="number" min="1" step="1" value="1"></label>
+    <label class="field" for="scaleLen">Massstab-Länge (m)<input id="scaleLen" type="number" min="0.01" step="0.01" value="1.00"></label>
+    <button id="btnScale" aria-pressed="false">Massstab setzen</button>
+    <button id="btnSample">Beispiel laden</button>
+  </div>
+
+  <div class="main">
+    <section class="stage" aria-label="Video">
+      <canvas id="view" width="960" height="540" aria-label="Videobild, hier auf den Ball klicken"></canvas>
+      <div class="row">
+        <button id="prev">◀ Bild zurück</button>
+        <button id="next">Bild vor ▶</button>
+        <button id="undo">Letzten Punkt löschen</button>
+        <button id="clear">Alle Punkte löschen</button>
+        <span class="mono" id="timeLbl">t = 0.000 s</span>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+
+    <section class="plots" aria-label="Diagramme">
+      <div class="plot"><h3>Bahn: y gegen x</h3><canvas id="pBahn" width="420" height="300"></canvas><div class="result" id="rBahn"></div></div>
+      <div class="plot"><h3>x gegen t</h3><canvas id="pX" width="420" height="300"></canvas><div class="result" id="rX"></div></div>
+      <div class="plot"><h3>y gegen t</h3><canvas id="pY" width="420" height="300"></canvas><div class="result" id="rY"></div></div>
+      <div class="plot"><h3>Geschwindigkeiten v<sub>x</sub> und v<sub>y</sub></h3><canvas id="pV" width="420" height="300"></canvas><div class="result" id="rV"></div></div>
+    </section>
+  </div>
+
+  <div class="tablebox">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <strong>Messpunkte</strong>
+      <button id="copy">Tabelle kopieren</button>
+    </div>
+    <table id="tbl"><thead><tr><th>Nr</th><th>t in s</th><th>x in m</th><th>y in m</th><th>v<sub>x</sub> in m/s</th><th>v<sub>y</sub> in m/s</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="how">
+    <strong>So filmen Sie gut</strong>
+    <ol>
+      <li>Handy auf ein Stativ oder an die Wand gelehnt, 2–3 m entfernt, die Wurfebene senkrecht zur Blickrichtung.</li>
+      <li>Ein Meterstab liegt in der Wurfebene im Bild. Viel Licht, ruhiger Hintergrund.</li>
+      <li>In Zeitlupe filmen. Spielt die Datei verlangsamt ab, den Zeitlupenfaktor einstellen (240 fps, abgespielt mit 30 fps: Faktor 8).</li>
+      <li>Kontrolle: Beim freien Fall muss die Steigung von v<sub>y</sub> etwa −9.8 m/s² ergeben. Weicht sie stark ab, stimmen Zeitlupenfaktor oder Massstab nicht.</li>
+    </ol>
+  </div>
+</div>
+
+<video id="vid" playsinline muted preload="auto" hidden></video>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const view = $('view'), ctx = view.getContext('2d'), vid = $('vid');
+  let hasVideo = false, frame = 0, pts = [], scale = null, scaleMode = false, scaleClicks = [], sample = false;
+
+  function css(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function fps(){ return Math.max(1, parseFloat($('fps').value) || 30); }
+  function slow(){ return parseFloat($('slow').value) || 1; }
+  function step(){ return Math.max(1, parseInt($('step').value) || 1); }
+  function realTime(f){ return f / fps() / slow(); }
+  function setStatus(html){ $('status').innerHTML = html; }
+
+  // ---------- Video ----------
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    vid.src = URL.createObjectURL(f);
+    vid.onloadedmetadata = () => {
+      view.width = vid.videoWidth; view.height = vid.videoHeight;
+      hasVideo = true; sample = false; pts = []; scale = null; frame = 0;
+      $('srcTag').textContent = 'Eigenes Video';
+      seek(0);
+      setStatus('Video geladen. Zuerst <b>Massstab setzen</b>: zwei Punkte am Meterstab anklicken.');
+      refresh();
+    };
+  });
+  function seek(f){
+    frame = Math.max(0, f);
+    if (!hasVideo) { drawView(); return; }
+    const t = (frame + 0.5) / fps();
+    if (t > vid.duration) { frame = Math.floor(vid.duration * fps()) - 1; }
+    vid.currentTime = (frame + 0.5) / fps();
+  }
+  vid.addEventListener('seeked', drawView);
+
+  function drawView(){
+    ctx.fillStyle = '#0b0f12'; ctx.fillRect(0,0,view.width,view.height);
+    if (hasVideo) ctx.drawImage(vid, 0, 0, view.width, view.height);
+    else drawSampleBackdrop();
+    const r = Math.max(4, view.width/160);
+    if (scale) { ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = r/2; ctx.beginPath(); ctx.moveTo(scale.p1.x, scale.p1.y); ctx.lineTo(scale.p2.x, scale.p2.y); ctx.stroke(); }
+    scaleClicks.forEach(p => { ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); });
+    pts.forEach((p,i) => { ctx.strokeStyle = i === pts.length-1 ? '#ff6b3d' : '#5fe0ff'; ctx.lineWidth = r/2.5;
+      ctx.beginPath(); ctx.arc(p.px, p.py, r*1.6, 0, 7); ctx.stroke(); });
+    $('timeLbl').textContent = 't = ' + realTime(frame).toFixed(3) + ' s  (Bild ' + frame + ')';
+  }
+  function drawSampleBackdrop(){
+    ctx.strokeStyle = '#26323a'; ctx.lineWidth = 1;
+    for (let x=0; x<view.width; x+=48){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,view.height); ctx.stroke(); }
+    for (let y=0; y<view.height; y+=48){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(view.width,y); ctx.stroke(); }
+    ctx.fillStyle = '#93a4ae'; ctx.font = '22px Inter, sans-serif';
+    ctx.fillText(sample ? 'Beispiel: Stroboskopbild vom Arbeitsblatt (Δt = 0.05 s)' : 'Noch kein Video geladen', 24, 40);
+  }
+
+  view.addEventListener('click', e => {
+    const rect = view.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * view.width / rect.width;
+    const y = (e.clientY - rect.top) * view.height / rect.height;
+    if (scaleMode) {
+      scaleClicks.push({x,y});
+      if (scaleClicks.length === 2) {
+        const [p1,p2] = scaleClicks; const d = Math.hypot(p2.x-p1.x, p2.y-p1.y);
+        const L = parseFloat($('scaleLen').value) || 1;
+        scale = {p1,p2, mPerPx: L/d}; scaleClicks = []; scaleMode = false; $('btnScale').setAttribute('aria-pressed','false');
+        pts.forEach(p => { p.x = (p.px - pts[0].px)*scale.mPerPx; p.y = -(p.py - pts[0].py)*scale.mPerPx; });
+        setStatus('Massstab gesetzt: ' + d.toFixed(0) + ' Pixel = ' + L.toFixed(2) + ' m. Jetzt zum ersten Bild nach dem Abwurf gehen und auf den <b>Ball</b> klicken.');
+        refresh();
+      } else setStatus('Zweiten Punkt am Massstab anklicken.');
+      drawView(); return;
+    }
+    if (!hasVideo) { setStatus('Für eigene Messpunkte zuerst ein Video laden. Das Beispiel ist schon ausgemessen.'); return; }
+    if (!scale) { setStatus('<span class="warn">Zuerst den Massstab setzen</span>, sonst gibt es keine Meter.'); return; }
+    const t = realTime(frame);
+    const o = pts[0] || {px:x, py:y};
+    pts.push({t, f:frame, px:x, py:y, x:(x-o.px)*scale.mPerPx, y:-(y-o.py)*scale.mPerPx});
+    pts.sort((a,b)=>a.t-b.t);
+    seek(frame + step());
+    setStatus('Punkt ' + pts.length + ' gesetzt. Der erste Punkt ist der Nullpunkt; <i>y</i> zeigt nach oben.');
+    refresh();
+  });
+
+  $('btnScale').addEventListener('click', () => {
+    if (!hasVideo) { setStatus('Der Massstab gehört zum eigenen Video. Zuerst ein Video laden.'); return; }
+    scaleMode = !scaleMode; scaleClicks = [];
+    $('btnScale').setAttribute('aria-pressed', String(scaleMode));
+    setStatus(scaleMode ? 'Ersten Punkt am Massstab anklicken.' : '');
+    drawView();
+  });
+  $('prev').addEventListener('click', () => seek(frame - step()));
+  $('next').addEventListener('click', () => seek(frame + step()));
+  $('undo').addEventListener('click', () => { pts.pop(); refresh(); drawView(); });
+  $('clear').addEventListener('click', () => { pts = []; refresh(); drawView(); });
+  ['fps','slow'].forEach(id => $(id).addEventListener('change', () => {
+    // Zeiten aus der gespeicherten Bildnummer neu berechnen
+    pts.forEach(p => { if (p.f !== undefined) p.t = realTime(p.f); });
+    refresh(); drawView();
+  }));
+
+  $('btnSample').addEventListener('click', loadSample);
+  function loadSample(){
+    hasVideo = false; sample = true; scale = null; frame = 0;
+    view.width = 960; view.height = 540;
+    $('srcTag').textContent = 'Beispiel';
+    pts = [];
+    for (let i=0;i<=7;i++){ const t = 0.05*i; pts.push({t, x:2.0*t, y:-4.905*t*t, px:80+2.0*t*600, py:80+4.905*t*t*600}); }
+    setStatus('Das sind die Werte des Stroboskopbilds vom Arbeitsblatt (Kugel B, v<sub>0</sub> = 2.0 m/s). Für eine eigene Messung oben ein Video laden.');
+    refresh(); drawView();
+  }
+
+  // ---------- Auswertung ----------
+  function fit(xs, ys){
+    const n = xs.length; if (n < 2) return null;
+    const mx = xs.reduce((a,b)=>a+b,0)/n, my = ys.reduce((a,b)=>a+b,0)/n;
+    let sxy=0, sxx=0; for (let i=0;i<n;i++){ sxy += (xs[i]-mx)*(ys[i]-my); sxx += (xs[i]-mx)**2; }
+    if (sxx === 0) return null; const m = sxy/sxx; return {m, b: my - m*mx};
+  }
+  function velocities(){
+    const v = [];
+    // zentrale Differenzen; Rand nur, wenn es nicht anders geht
+    for (let i=0;i<pts.length;i++){
+      if (pts.length >= 3 && (i === 0 || i === pts.length-1)) { v.push({t: pts[i].t, vx:NaN, vy:NaN}); continue; }
+      const a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
+      const dt = b.t - a.t;
+      v.push(dt > 0 ? {t: pts[i].t, vx:(b.x-a.x)/dt, vy:(b.y-a.y)/dt} : {t: pts[i].t, vx:NaN, vy:NaN});
+    }
+    return v;
+  }
+
+  function plot(canvas, series, opts){
+    const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+    const L = 52, R = 12, T = 12, B = 34;
+    c.clearRect(0,0,W,H);
+    const all = series.flatMap(s => s.data).filter(p => isFinite(p[0]) && isFinite(p[1]));
+    const ink = css('--ink'), muted = css('--muted'), grid = css('--grid');
+    c.font = '12px "JetBrains Mono", monospace'; c.fillStyle = muted;
+    if (!all.length){ c.fillText('noch keine Daten', L, H/2); return; }
+    let x0 = Math.min(0, ...all.map(p=>p[0])), x1 = Math.max(...all.map(p=>p[0]));
+    let y0 = Math.min(0, ...all.map(p=>p[1])), y1 = Math.max(0, ...all.map(p=>p[1]));
+    if (opts.equal){ const sx = x1-x0, sy = y1-y0, s = Math.max(sx, sy*(W-L-R)/(H-T-B)); x1 = x0 + s; const yc = s*(H-T-B)/(W-L-R); y0 = y1 - yc; }
+    if (x1===x0) x1 = x0+1; if (y1===y0) y1 = y0+1;
+    const nice = (lo,hi) => { const r = hi-lo, e = Math.pow(10, Math.floor(Math.log10(r/4))), f = r/4/e; const st = (f<1.5?1:f<3?2:f<7?5:10)*e; return st; };
+    const sx = nice(x0,x1), sy = nice(y0,y1);
+    x0 = Math.floor(x0/sx)*sx; x1 = Math.ceil(x1/sx)*sx; y0 = Math.floor(y0/sy)*sy; y1 = Math.ceil(y1/sy)*sy;
+    const X = v => L + (v-x0)/(x1-x0)*(W-L-R), Y = v => H-B - (v-y0)/(y1-y0)*(H-T-B);
+    c.strokeStyle = grid; c.lineWidth = 1;
+    const dec = s => Math.max(0, -Math.floor(Math.log10(s)+1e-9));
+    for (let v=x0; v<=x1+1e-9; v+=sx){ c.beginPath(); c.moveTo(X(v),T); c.lineTo(X(v),H-B); c.stroke(); c.fillStyle = muted; c.textAlign='center'; c.fillText(v.toFixed(dec(sx)), X(v), H-B+15); }
+    for (let v=y0; v<=y1+1e-9; v+=sy){ c.beginPath(); c.moveTo(L,Y(v)); c.lineTo(W-R,Y(v)); c.stroke(); c.fillStyle = muted; c.textAlign='right'; c.fillText(v.toFixed(dec(sy)), L-6, Y(v)+4); }
+    c.strokeStyle = muted; c.lineWidth = 1.3; c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(W-R, Y(0)); c.moveTo(X(0), T); c.lineTo(X(0), H-B); c.stroke();
+    c.fillStyle = ink; c.textAlign = 'right'; c.fillText(opts.xl, W-R, H-4); c.textAlign = 'left'; c.fillText(opts.yl, L+4, T+10);
+    series.forEach(s => {
+      if (s.line){ c.strokeStyle = s.color; c.lineWidth = 1.5; c.setLineDash([5,4]); c.beginPath(); c.moveTo(X(x0), Y(s.line.m*x0+s.line.b)); c.lineTo(X(x1), Y(s.line.m*x1+s.line.b)); c.stroke(); c.setLineDash([]); }
+      c.fillStyle = s.color;
+      s.data.forEach(p => { if (isFinite(p[0]) && isFinite(p[1])) { c.beginPath(); c.arc(X(p[0]), Y(p[1]), 4, 0, 7); c.fill(); } });
+    });
+  }
+
+  function refresh(){
+    const t = pts.map(p=>p.t), x = pts.map(p=>p.x), y = pts.map(p=>p.y), v = velocities();
+    const xc = css('--xcol'), yc = css('--ycol');
+    const fx = fit(t, x);
+    const vv = v.filter(p => isFinite(p.vy));
+    const fvy = fit(vv.map(p=>p.t), vv.map(p=>p.vy));
+    plot($('pBahn'), [{data: pts.map(p=>[p.x,p.y]), color: css('--ink')}], {xl:'x in m', yl:'y in m', equal:true});
+    plot($('pX'), [{data: pts.map(p=>[p.t,p.x]), color: xc, line: fx}], {xl:'t in s', yl:'x in m'});
+    plot($('pY'), [{data: pts.map(p=>[p.t,p.y]), color: yc}], {xl:'t in s', yl:'y in m'});
+    plot($('pV'), [{data: v.map(p=>[p.t,p.vx]), color: xc}, {data: v.map(p=>[p.t,p.vy]), color: yc, line: fvy}], {xl:'t in s', yl:'v in m/s'});
+    $('rBahn').innerHTML = pts.length ? pts.length + ' Punkte, Nullpunkt beim ersten' : '';
+    $('rX').innerHTML = fx ? 'Ausgleichsgerade: v<sub>x</sub> ≈ <b>' + fx.m.toFixed(2) + ' m/s</b>' : '';
+    $('rY').innerHTML = pts.length > 2 ? 'immer steiler: die Fallbewegung' : '';
+    let msg = '';
+    if (fvy){
+      msg = '<span style="color:'+xc+'">● v<sub>x</sub></span> <span style="color:'+yc+'">● v<sub>y</sub></span> · Steigung von v<sub>y</sub>: a<sub>y</sub> ≈ <b>' + fvy.m.toFixed(2) + ' m/s²</b>';
+      if (pts.length >= 5 && (fvy.m > -7 || fvy.m < -12.5)) msg += ' <span class="warn">· weit weg von −9.81: Zeitlupenfaktor oder Massstab prüfen</span>';
+    }
+    $('rV').innerHTML = msg;
+    const tb = $('tbl').querySelector('tbody'); tb.innerHTML = '';
+    pts.forEach((p,i) => { const r = document.createElement('tr');
+      r.innerHTML = '<td>'+(i+1)+'</td><td>'+p.t.toFixed(3)+'</td><td>'+p.x.toFixed(3)+'</td><td>'+p.y.toFixed(3)+'</td><td>'+(isFinite(v[i].vx)?v[i].vx.toFixed(2):'–')+'</td><td>'+(isFinite(v[i].vy)?v[i].vy.toFixed(2):'–')+'</td>';
+      tb.appendChild(r); });
+  }
+
+  $('copy').addEventListener('click', () => {
+    const v = velocities();
+    const txt = 't;x;y;vx;vy\n' + pts.map((p,i)=>[p.t.toFixed(3),p.x.toFixed(3),p.y.toFixed(3),v[i].vx.toFixed(2),v[i].vy.toFixed(2)].join(';')).join('\n');
+    const done = () => setStatus('Tabelle kopiert. In Excel oder GeoGebra einfügen.');
+    try { navigator.clipboard.writeText(txt).then(done, () => fallback(txt)); } catch(e){ fallback(txt); }
+  });
+  function fallback(txt){
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.width='100%'; ta.rows = 6; ta.className='mono';
+    $('status').innerHTML = 'Kopieren ging nicht automatisch. Text markieren und kopieren:'; $('status').appendChild(ta); ta.select();
+  }
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
+  new MutationObserver(refresh).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  loadSample();
+})();
+</script>
+</body>
+</html>
