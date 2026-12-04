@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kassenzettel-Geraden</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: Koordinatensystem links als Arbeitsfläche, Kassenzettel rechts wie auf dem Tresen; Aufträge darunter. */
+:root {
+  --bg: #f6f7f4; --paper: #ffffff; --fg: #1d2421; --muted: #5d6762; --line: #d9ddd7; --grid: #e9ece7; --grid-strong: #c9cfc8;
+  --accent: #1f6f5c; --ok: #1f7a3d; --bad: #b3401f;
+  --c-a: #2d62c8; --c-b: #d0761c; --c-c: #c2307a; --c-d: #2f8f4a; --c-x: #7a4cc4;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141917; --paper: #1d2421; --fg: #e8ece9; --muted: #9aa59f; --line: #34403b; --grid: #232b28; --grid-strong: #3b4641;
+  --accent: #5cc3a6; --ok: #6fd08c; --bad: #f08a66;
+  --c-a: #7da2f0; --c-b: #f0a65a; --c-c: #f07ab4; --c-d: #6fcf8a; --c-x: #b69af0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141917; --paper: #1d2421; --fg: #e8ece9; --muted: #9aa59f; --line: #34403b; --grid: #232b28; --grid-strong: #3b4641;
+  --accent: #5cc3a6; --ok: #6fd08c; --bad: #f08a66;
+  --c-a: #7da2f0; --c-b: #f0a65a; --c-c: #f07ab4; --c-d: #6fcf8a; --c-x: #b69af0; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+header h1 { font-family: var(--f-display); font-size: 1.7rem; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.plotbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.readout { font-family: var(--f-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.readout b { font-weight: 600; }
+svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; }
+.axis-label { font-family: var(--f-body); font-size: 13px; fill: var(--muted); }
+.tick { font-family: var(--f-mono); font-size: 11px; fill: var(--muted); }
+#handle { cursor: grab; }
+#handle:focus { outline: none; }
+#handle:focus-visible .ring { stroke: var(--accent); stroke-width: 3; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .toggle { font: inherit; font-size: 0.9rem; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+button:hover, .toggle:hover { border-color: var(--grid-strong); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px 4px 8px; cursor: pointer; font-family: var(--f-mono); font-size: 0.85rem; }
+.chip input { accent-color: var(--k); margin: 0; }
+.chip .sw { width: 10px; height: 10px; border-radius: 50%; background: var(--k); }
+.receipts { display: grid; gap: 12px; }
+.receipt { font-family: var(--f-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; background: var(--paper);
+  border: 1px solid var(--line); border-top: 4px solid var(--k); border-radius: 4px; padding: 10px 12px; }
+.receipt .shop { text-align: center; font-weight: 600; }
+.receipt .no { text-align: center; color: var(--muted); }
+.receipt hr { border: 0; border-top: 1px dashed var(--grid-strong); margin: 6px 0; }
+.row { display: flex; justify-content: space-between; gap: 8px; }
+.status { margin-top: 6px; font-weight: 600; }
+.status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+.custom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.custom label { display: grid; gap: 2px; font-size: 0.75rem; color: var(--muted); }
+.custom input { font: inherit; font-family: var(--f-mono); width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+.both { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); min-height: 1.5em; }
+.both.ok { border-color: var(--ok); color: var(--ok); }
+.tasks h2 { font-family: var(--f-display); font-size: 1.15rem; margin: 0 0 8px; }
+.tasks ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; max-width: 80ch; }
+.tasks li::marker { font-family: var(--f-display); font-weight: 700; color: var(--accent); }
+.hint { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kassenzettel-Geraden</h1>
+    <p>Verschieben Sie das Preispaar im Koordinatensystem. Jeder gewählte Kassenzettel rechnet nach, ob er bei diesen Preisen stimmt. Wo er stimmt, bleibt ein Stempel zurück.</p>
+  </header>
+
+  <div class="main">
+    <section class="panel" aria-label="Koordinatensystem">
+      <div class="plotbar">
+        <div class="readout" id="readout" aria-live="polite"></div>
+        <div class="controls">
+          <label class="toggle"><input type="checkbox" id="showLines"> Alle passenden Preispaare zeigen</label>
+          <button type="button" id="clear">Stempel löschen</button>
+        </div>
+      </div>
+      <svg id="plot" viewBox="0 0 600 372" role="application" aria-label="Preis Gipfeli nach rechts, Preis Schoggidrink nach oben"></svg>
+      <p class="hint">Ziehen Sie den Punkt oder klicken Sie ins Feld. Mit den Pfeiltasten geht es in 5-Rappen-Schritten, mit Shift in 50-Rappen-Schritten.</p>
+    </section>
+
+    <section class="panel" aria-label="Kassenzettel">
+      <div class="chips" id="chips"></div>
+      <div class="receipts" id="receipts"></div>
+      <div class="both" id="both" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <section class="panel tasks">
+    <h2>Aufträge</h2>
+    <ol>
+      <li>Wählen Sie nur Zettel B. Verschieben Sie den Punkt, bis Zettel B stimmt. Sammeln Sie mindestens sechs Stempel. Was fällt Ihnen auf?</li>
+      <li>Wie viele Preispaare passen zu Zettel B? Schalten Sie erst danach «Alle passenden Preispaare zeigen» ein.</li>
+      <li>Nehmen Sie Zettel A dazu. Suchen Sie das Preispaar, bei dem beide Zettel stimmen. Vergleichen Sie mit Ihrem Ergebnis aus dem Kassenzettel-Krimi.</li>
+      <li>Der Krimi: Wählen Sie nur die Zettel B und C. Gibt es ein Preispaar, bei dem beide stimmen? Was zeigt das Bild?</li>
+      <li>Wählen Sie nur die Zettel B und D. Was ist jetzt anders?</li>
+      <li>Die offene Frage aus der letzten Lektion: Kann es zwei Zettel geben, zu denen genau zwei Preispaare passen? Begründen Sie mit dem Bild.</li>
+      <li>Für Schnelle: Geben Sie bei Zettel X eigene Zahlen ein. Erzeugen Sie einen Zettel, dessen Gerade parallel zu Zettel A liegt.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 600, L = 56, T = 14, SCALE = 96;          // 96 px pro Franken, gleiche Skala auf beiden Achsen
+  const GMAX = 550, SMAX = 300;                         // in Rappen
+  const PW = GMAX / 100 * SCALE, PH = SMAX / 100 * SCALE;
+  const R = {
+    A: { shop: "Bäckerei Morgenrot", g: 3, s: 2, t: 870, color: "--c-a" },
+    B: { shop: "Bäckerei Morgenrot", g: 1, s: 2, t: 510, color: "--c-b" },
+    C: { shop: "Bäckerei Morgenrot", g: 2, s: 4, t: 1050, color: "--c-c" },
+    D: { shop: "Bäckerei Morgenrot", g: 3, s: 6, t: 1530, color: "--c-d" },
+    X: { shop: "Eigener Zettel", g: 1, s: 1, t: 300, color: "--c-x", custom: true }
+  };
+  const state = { active: new Set(["B"]), g: 100, s: 150, stamps: {}, lines: false };
+  Object.keys(R).forEach(k => state.stamps[k] = new Set());
+
+  const chf = r => (r / 100).toFixed(2);
+  const px = (g, s) => [L + g / 100 * SCALE, T + PH - s / 100 * SCALE];
+  const total = (k, g, s) => R[k].g * g + R[k].s * s;
+  const fits = (k, g, s) => total(k, g, s) === R[k].t;
+  const col = k => `var(${R[k].color})`;
+
+  const svg = document.getElementById("plot");
+  const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const a in attrs) e.setAttribute(a, attrs[a]); (parent || svg).appendChild(e); return e; };
+
+  // Raster und Achsen
+  const gridG = el("g", {});
+  for (let g = 0; g <= GMAX; g += 10) { const [x] = px(g, 0); el("line", { x1: x, y1: T, x2: x, y2: T + PH, stroke: g % 50 ? "var(--grid)" : "var(--grid-strong)", "stroke-width": 1 }, gridG); }
+  for (let s = 0; s <= SMAX; s += 10) { const [, y] = px(0, s); el("line", { x1: L, y1: y, x2: L + PW, y2: y, stroke: s % 50 ? "var(--grid)" : "var(--grid-strong)", "stroke-width": 1 }, gridG); }
+  for (let g = 0; g <= GMAX; g += 50) { const [x] = px(g, 0); const t = el("text", { x, y: T + PH + 16, "text-anchor": "middle", class: "tick" }); t.textContent = chf(g); }
+  for (let s = 0; s <= SMAX; s += 50) { const [, y] = px(0, s); const t = el("text", { x: L - 6, y: y + 4, "text-anchor": "end", class: "tick" }); t.textContent = chf(s); }
+  el("line", { x1: L, y1: T + PH, x2: L + PW, y2: T + PH, stroke: "var(--fg)", "stroke-width": 1.2 });
+  el("line", { x1: L, y1: T, x2: L, y2: T + PH, stroke: "var(--fg)", "stroke-width": 1.2 });
+  const xl = el("text", { x: L + PW, y: T + PH + 36, "text-anchor": "end", class: "axis-label" }); xl.textContent = "Preis Gipfeli (CHF) →";
+  const yl = el("text", { x: 14, y: T + PH / 2, "text-anchor": "middle", class: "axis-label", transform: `rotate(-90 14 ${T + PH / 2})` }); yl.textContent = "Preis Schoggidrink (CHF) →";
+
+  const lineG = el("g", {}), stampG = el("g", {}), guideG = el("g", {});
+  const handle = el("g", { id: "handle", tabindex: "0", role: "slider", "aria-label": "Preispaar" });
+  el("circle", { r: 14, fill: "transparent" }, handle);
+  el("circle", { class: "ring", r: 8, fill: "var(--paper)", stroke: "var(--fg)", "stroke-width": 2 }, handle);
+  el("circle", { r: 3, fill: "var(--fg)" }, handle);
+
+  function segment(k) {
+    const a = R[k].g, b = R[k].s, t = R[k].t, pts = [];
+    if (b !== 0) { [0, GMAX].forEach(g => { const s = (t - a * g) / b; if (s >= 0 && s <= SMAX) pts.push([g, s]); }); }
+    if (a !== 0) { [0, SMAX].forEach(s => { const g = (t - b * s) / a; if (g >= 0 && g <= GMAX) pts.push([g, s]); }); }
+    const uniq = pts.filter((p, i) => pts.findIndex(q => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(q[1] - p[1]) < 1e-6) === i);
+    return uniq.length >= 2 ? [uniq[0], uniq[uniq.length - 1]] : null;
+  }
+
+  function drawPlot() {
+    lineG.replaceChildren(); stampG.replaceChildren(); guideG.replaceChildren();
+    const act = [...state.active];
+    if (state.lines) act.forEach(k => { const sg = segment(k); if (!sg) return; const [p, q] = [px(...sg[0]), px(...sg[1])];
+      el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: col(k), "stroke-width": 2.5, "stroke-linecap": "round", opacity: 0.85 }, lineG); });
+    act.forEach((k, i) => state.stamps[k].forEach(key => { const [g, s] = key.split(",").map(Number); const [x, y] = px(g, s);
+      el("circle", { class: "stamp", cx: x, cy: y, r: 5.5 - i * 1.6, fill: col(k), stroke: "var(--paper)", "stroke-width": 1 }, stampG); }));
+    const [x, y] = px(state.g, state.s);
+    el("line", { x1: L, y1: y, x2: x, y2: y, stroke: "var(--muted)", "stroke-dasharray": "3 4" }, guideG);
+    el("line", { x1: x, y1: y, x2: x, y2: T + PH, stroke: "var(--muted)", "stroke-dasharray": "3 4" }, guideG);
+    handle.setAttribute("transform", `translate(${x} ${y})`);
+    handle.setAttribute("aria-valuetext", `Gipfeli ${chf(state.g)} Franken, Schoggidrink ${chf(state.s)} Franken`);
+    svg.appendChild(handle);
+  }
+
+  function drawReceipts() {
+    const box = document.getElementById("receipts"); box.replaceChildren();
+    [...state.active].forEach(k => {
+      const r = R[k], tot = total(k, state.g, state.s), ok = tot === r.t, diff = tot - r.t;
+      const d = document.createElement("div"); d.className = "receipt"; d.style.setProperty("--k", col(k));
+      d.innerHTML = `<div class="shop">${r.shop}</div><div class="no">Zettel ${k}</div><hr>
+        <div class="row"><span>${r.g} Gipfeli × ${chf(state.g)}</span><span>${chf(r.g * state.g)}</span></div>
+        <div class="row"><span>${r.s} Schoggidrink × ${chf(state.s)}</span><span>${chf(r.s * state.s)}</span></div><hr>
+        <div class="row"><span>Nachgerechnet</span><span>${chf(tot)}</span></div>
+        <div class="row"><span>TOTAL auf dem Zettel</span><span>${chf(r.t)}</span></div>
+        <div class="status ${ok ? "ok" : "bad"}">${ok ? "✓ Zettel stimmt" : (diff > 0 ? "✗ " + chf(diff) + " zu viel" : "✗ " + chf(-diff) + " zu wenig")}</div>`;
+      if (r.custom) {
+        const c = document.createElement("div"); c.className = "custom";
+        c.innerHTML = `<label>Gipfeli<input id="xg" type="number" min="0" max="9" step="1" value="${r.g}"></label>
+          <label>Schoggidrinks<input id="xs" type="number" min="0" max="9" step="1" value="${r.s}"></label>
+          <label>Total CHF<input id="xt" type="number" min="0" max="50" step="0.05" value="${chf(r.t)}"></label>`;
+        d.appendChild(c);
+        c.addEventListener("change", () => {
+          const g = Math.max(0, Math.min(9, parseInt(c.querySelector("#xg").value) || 0));
+          const s = Math.max(0, Math.min(9, parseInt(c.querySelector("#xs").value) || 0));
+          const t = Math.round((parseFloat(c.querySelector("#xt").value) || 0) * 20) * 5;
+          if (g === 0 && s === 0) return;
+          Object.assign(R.X, { g, s, t }); state.stamps.X.clear(); update();
+        });
+      }
+      box.appendChild(d);
+    });
+    const both = document.getElementById("both"), act = [...state.active];
+    const all = act.length >= 2 && act.every(k => fits(k, state.g, state.s));
+    both.className = "both" + (all ? " ok" : "");
+    both.textContent = act.length < 2 ? "Wählen Sie zwei Zettel, um sie zu vergleichen." : all ? "Alle gewählten Zettel stimmen bei diesem Preispaar." : "Nicht alle gewählten Zettel stimmen.";
+  }
+
+  function drawChips() {
+    const box = document.getElementById("chips"); box.replaceChildren();
+    Object.keys(R).forEach(k => {
+      const l = document.createElement("label"); l.className = "chip"; l.style.setProperty("--k", col(k));
+      l.innerHTML = `<input type="checkbox" id="chip-${k}" ${state.active.has(k) ? "checked" : ""}><span class="sw"></span>Zettel ${k}`;
+      l.querySelector("input").addEventListener("change", e => { e.target.checked ? state.active.add(k) : state.active.delete(k); update(); });
+      box.appendChild(l);
+    });
+  }
+
+  function update() {
+    state.active.forEach(k => { if (fits(k, state.g, state.s)) state.stamps[k].add(state.g + "," + state.s); });
+    document.getElementById("readout").innerHTML = `Gipfeli <b>CHF ${chf(state.g)}</b> · Schoggidrink <b>CHF ${chf(state.s)}</b>`;
+    drawPlot(); drawReceipts();
+  }
+
+  function setFromEvent(ev) {
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+    const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    state.g = Math.max(0, Math.min(GMAX, Math.round((q.x - L) / SCALE * 20) * 5));
+    state.s = Math.max(0, Math.min(SMAX, Math.round((T + PH - q.y) / SCALE * 20) * 5));
+    update();
+  }
+  let drag = false;
+  svg.addEventListener("pointerdown", ev => { drag = true; svg.setPointerCapture(ev.pointerId); setFromEvent(ev); handle.focus(); });
+  svg.addEventListener("pointermove", ev => { if (drag) setFromEvent(ev); });
+  svg.addEventListener("pointerup", () => { drag = false; });
+  svg.addEventListener("pointercancel", () => { drag = false; });
+  handle.addEventListener("keydown", ev => {
+    const step = ev.shiftKey ? 50 : 5; let used = true;
+    if (ev.key === "ArrowRight") state.g = Math.min(GMAX, state.g + step);
+    else if (ev.key === "ArrowLeft") state.g = Math.max(0, state.g - step);
+    else if (ev.key === "ArrowUp") state.s = Math.min(SMAX, state.s + step);
+    else if (ev.key === "ArrowDown") state.s = Math.max(0, state.s - step);
+    else used = false;
+    if (used) { ev.preventDefault(); update(); }
+  });
+  document.getElementById("showLines").addEventListener("change", e => { state.lines = e.target.checked; drawPlot(); });
+  document.getElementById("clear").addEventListener("click", () => { Object.values(state.stamps).forEach(s => s.clear()); drawPlot(); });
+
+  // Startzustand: ein paar Beispielstempel auf Zettel B, damit das Bild nicht leer ist
+  [[310, 100], [210, 150]].forEach(([g, s]) => state.stamps.B.add(g + "," + s));
+  drawChips(); update();
+})();
+</script>
+</body>
+</html>

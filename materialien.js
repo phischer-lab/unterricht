@@ -12,13 +12,22 @@ const SEITE = {
 //
 //   datei        Pfad zur HTML-Datei (Pflicht), z. B. "materialien/mathe/bruchrechnen.html"
 //   titel        Anzeigename (optional, sonst wird der Dateiname verwendet)
-//   fach         Gruppe/Filter, z. B. "Mathematik" oder "Physik" (optional)
+//   fach         "Mathematik" oder "Physik" usw. (optional). Bestimmt die Fach-Seite.
+//   thema        Unterbereich innerhalb des Fachs, z. B. "Lineare Gleichungssysteme" (optional)
 //   beschreibung Ein Satz zur Aufgabe (optional)
 //
-// Die Physik-Unterseite (…/physik/) zeigt automatisch alle Einträge mit fach: "Physik".
+// Die Fach-Seiten (…/mathe/, …/physik/) zeigen automatisch alle Einträge mit dem passenden fach.
+// Die Themen-Seiten zeigen alle Einträge mit dem passenden fach und thema.
 // Kopieren Sie einfach eine Zeile, um ein neues Material hinzuzufügen.
 // Achten Sie auf das Komma am Ende jeder Zeile (ausser bei der letzten).
 const MATERIALIEN = [
+  {
+    datei: "materialien/mathe/lineare-gleichungssysteme/kassenzettel-geraden.html",
+    titel: "Kassenzettel-Geraden",
+    fach: "Mathematik",
+    thema: "Lineare Gleichungssysteme",
+    beschreibung: "Preispaare im Koordinatensystem verschieben: Jeder Kassenzettel wird zu einer Geraden, und die Lösung ist der Schnittpunkt."
+  },
   {
     datei: "materialien/physik/wurf-detektiv.html",
     titel: "Wurf-Detektiv",
@@ -42,3 +51,9 @@ const MATERIALIEN = [
   //   beschreibung: "Eingaben entgegennehmen und als PDF speichern."
   // }
 ];
+
+// Themen, die eine eigene Unterseite haben. Auf der Fach-Seite wird die
+// Überschrift dann zum Link. Format: "Thema": "Pfad zur Unterseite/"
+const THEMEN = {
+  "Lineare Gleichungssysteme": "mathe/lineare-gleichungssysteme/"
+};
