@@ -36,6 +36,13 @@ const MATERIALIEN = [
     beschreibung: "Digitaler Tresor zum Auftrag: Im Team Schloss um Schloss öffnen und dabei Vektoren und Geraden repetieren."
   },
   {
+    datei: "materialien/mathe/vektorgeometrie/vektor-lehrling.html",
+    titel: "Vektor-Lehrling",
+    fach: "Mathematik",
+    thema: "Vektorgeometrie",
+    beschreibung: "Einen Plan für Abstände und Spiegelungen schreiben und prüfen, ob eine KI ihn wörtlich ausführen kann."
+  },
+  {
     datei: "materialien/physik/wurf-detektiv.html",
     titel: "Wurf-Detektiv",
     fach: "Physik",
