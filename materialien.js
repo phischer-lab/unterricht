@@ -29,6 +29,13 @@ const MATERIALIEN = [
     beschreibung: "Preispaare im Koordinatensystem verschieben: Jeder Kassenzettel wird zu einer Geraden, und die Lösung ist der Schnittpunkt."
   },
   {
+    datei: "materialien/mathe/vektorgeometrie/einbruch-im-museum.html",
+    titel: "Einbruch im Museum",
+    fach: "Mathematik",
+    thema: "Vektorgeometrie",
+    beschreibung: "Digitaler Tresor zum Auftrag: Im Team Schloss um Schloss öffnen und dabei Vektoren und Geraden repetieren."
+  },
+  {
     datei: "materialien/physik/wurf-detektiv.html",
     titel: "Wurf-Detektiv",
     fach: "Physik",
@@ -55,5 +62,6 @@ const MATERIALIEN = [
 // Themen, die eine eigene Unterseite haben. Auf der Fach-Seite wird die
 // Überschrift dann zum Link. Format: "Thema": "Pfad zur Unterseite/"
 const THEMEN = {
-  "Lineare Gleichungssysteme": "mathe/lineare-gleichungssysteme/"
+  "Lineare Gleichungssysteme": "mathe/lineare-gleichungssysteme/",
+  "Vektorgeometrie": "mathe/vektorgeometrie/"
 };

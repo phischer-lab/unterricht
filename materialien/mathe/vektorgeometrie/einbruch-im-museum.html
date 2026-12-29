@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* Grundgerüst: ersetzt die Vorgaben der Artifact-Umgebung */
+body { margin: 0; }
+[hidden] { display: none !important; }
+</style>
+<title>Tresor Museum für Raumkunst</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: ein Sicherheitsterminal im nächtlichen Museum, eine Spalte, oben Statusleiste, darunter die aktuelle Stufe */
+:root {
+  --night: #0d1420;      /* Hintergrund: Museumssaal bei Nacht */
+  --panel: #152033;      /* Terminal-Fläche */
+  --line: #2a3a55;       /* Rahmen */
+  --text: #dfe7f2;       /* Schrift */
+  --muted: #8fa0b8;      /* Nebentext */
+  --laser: #ff3b4a;      /* Laser, Alarm */
+  --ok: #3ddc97;         /* entriegelt */
+  --gold: #e8b64c;       /* Goldener Würfel */
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--night); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--mono); font-weight: 600; font-size: clamp(24px, 5vw, 34px); margin: 0; text-wrap: balance; }
+h1 span { color: var(--gold); }
+.status { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-family: var(--mono); font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+.status b { color: var(--text); }
+.status .alarm b { color: var(--laser); }
+.locks { display: flex; gap: 6px; margin-left: auto; }
+.lock { width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+.lock.done { border-color: var(--ok); color: var(--ok); }
+.lock.now { border-color: var(--gold); color: var(--gold); }
+section.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 14px; }
+section.stage h2 { font-family: var(--mono); font-size: 20px; margin: 0; }
+section.stage p { margin: 0; max-width: 65ch; }
+.task { color: var(--muted); font-size: 14px; }
+.field { display: grid; gap: 6px; }
+.field > label { font-weight: 600; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row span { font-family: var(--mono); color: var(--muted); }
+input[type=text] { font-family: var(--mono); font-size: 16px; width: 6.5em; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--night); color: var(--text); }
+input[type=text].wide { width: 14em; }
+input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+select { font-family: var(--sans); font-size: 15px; padding: 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--night); color: var(--text); }
+.choice { display: flex; gap: 16px; flex-wrap: wrap; }
+.choice label { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+button { font-family: var(--mono); font-size: 15px; font-weight: 600; padding: 10px 18px; border-radius: 4px; border: 1px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; justify-self: start; }
+button:hover { background: rgba(232,182,76,.12); }
+.msg { font-family: var(--mono); font-size: 14px; min-height: 1.5em; }
+.msg.bad { color: var(--laser); }
+.msg.good { color: var(--ok); }
+.flash { animation: flash .6s ease-out 2; }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 var(--laser); border-color: var(--laser); } 100% { box-shadow: 0 0 0 14px rgba(255,59,74,0); } }
+.beam { height: 2px; background: linear-gradient(90deg, transparent, var(--laser), transparent); opacity: .7; }
+.end { border-color: var(--gold); }
+.big { font-family: var(--mono); font-size: 28px; color: var(--gold); font-variant-numeric: tabular-nums; }
+footer { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; border-color: var(--laser); } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Museum für Raumkunst · Sicherheitssystem LX-3</div>
+    <h1>Tresor: Der <span>Goldene Würfel</span></h1>
+  </header>
+
+  <div class="status" aria-live="polite">
+    <div>Team: <b id="teamOut">–</b></div>
+    <div>Zeit: <b id="time">00:00</b></div>
+    <div class="alarm">Alarme: <b id="alarms">0</b></div>
+    <div class="locks" id="locks"></div>
+  </div>
+  <div class="beam" aria-hidden="true"></div>
+
+  <!-- Start -->
+  <section class="stage" data-stage="0">
+    <h2>Zugang</h2>
+    <p>Gebt euren Teamnamen ein und startet den Einbruch. Die Zeit läuft ab dem Start. Jede falsche Eingabe löst einen Alarm aus und kostet 30 Sekunden.</p>
+    <div class="field"><label for="team">Teamname</label><input type="text" id="team" class="wide" autocomplete="off" placeholder="z. B. Die Spurpunkte"></div>
+    <button id="start">Einbruch starten</button>
+    <div class="msg" id="m0"></div>
+  </section>
+
+  <!-- Stufe 1 -->
+  <section class="stage" data-stage="1" hidden>
+    <h2>Stufe 1: Der Lüftungsschacht</h2>
+    <p class="task">Würfel W in der Saalmitte auf 1.2 m Höhe; Lüftungsschacht L(10 | 8 | 4).</p>
+    <div class="field"><label>a) Koordinaten von W</label>
+      <div class="row"><span>W(</span><input type="text" id="s1wx" aria-label="x von W"><span>|</span><input type="text" id="s1wy" aria-label="y von W"><span>|</span><input type="text" id="s1wz" aria-label="z von W"><span>)</span></div></div>
+    <div class="field"><label>b) Vektor LW</label>
+      <div class="row"><span>(</span><input type="text" id="s1vx" aria-label="x-Komponente"><span>,</span><input type="text" id="s1vy" aria-label="y-Komponente"><span>,</span><input type="text" id="s1vz" aria-label="z-Komponente"><span>)</span></div></div>
+    <div class="field"><label for="s1len">b) Länge von LW in m, zwei Nachkommastellen</label><input type="text" id="s1len"></div>
+    <button data-check="1">Schloss 1 öffnen</button>
+    <div class="msg" id="m1"></div>
+  </section>
+
+  <!-- Stufe 2 -->
+  <section class="stage" data-stage="2" hidden>
+    <h2>Stufe 2: Der Wächterlaser</h2>
+    <p class="task">Laser von S(0 | 1 | 0.4) nach E(10 | 6 | 2.4); Kamera K(6 | 4 | 1.6).</p>
+    <div class="field"><label>a) Ein Richtungsvektor eures Lasers</label>
+      <div class="row"><span>(</span><input type="text" id="s2x" aria-label="x-Komponente"><span>,</span><input type="text" id="s2y" aria-label="y-Komponente"><span>,</span><input type="text" id="s2z" aria-label="z-Komponente"><span>)</span></div></div>
+    <div class="field"><label>b) Trifft der Laser die Kamera?</label>
+      <div class="choice"><label><input type="radio" name="s2k" value="ja" id="s2ja"> ja</label><label><input type="radio" name="s2k" value="nein" id="s2nein"> nein</label></div></div>
+    <button data-check="2">Schloss 2 öffnen</button>
+    <div class="msg" id="m2"></div>
+  </section>
+
+  <!-- Stufe 3 -->
+  <section class="stage" data-stage="3" hidden>
+    <h2>Stufe 3: Der Drucksensor</h2>
+    <p class="task">Laser ab C(2 | 1 | 3) in Richtung (1, 2, −1). Wo trifft er den Boden?</p>
+    <div class="field"><label>Position des Sensors</label>
+      <div class="row"><span>(</span><input type="text" id="s3x" aria-label="x"><span>|</span><input type="text" id="s3y" aria-label="y"><span>|</span><input type="text" id="s3z" aria-label="z"><span>)</span></div></div>
+    <button data-check="3">Schloss 3 öffnen</button>
+    <div class="msg" id="m3"></div>
+  </section>
+
+  <!-- Stufe 4 -->
+  <section class="stage" data-stage="4" hidden>
+    <h2>Stufe 4: Der Bewegungsmelder</h2>
+    <p class="task">Richtungen a = (1, 1, 0) und b = (1, 0, 1).</p>
+    <div class="field"><label for="s4">Winkel zwischen den Lasern in Grad</label><input type="text" id="s4"></div>
+    <button data-check="4">Schloss 4 öffnen</button>
+    <div class="msg" id="m4"></div>
+  </section>
+
+  <!-- Stufe 5 -->
+  <section class="stage" data-stage="5" hidden>
+    <h2>Stufe 5: Das Lasergitter</h2>
+    <p class="task">Drei Laserpaare a, b, c. Lage bestimmen, Schnittpunkt angeben, Durchschlupf finden.</p>
+    <div class="field"><label>Lage der Paare</label>
+      <div class="row">
+        <label for="s5a">a</label><select id="s5a"><option value="">wählen</option><option>schneidend</option><option>parallel</option><option>windschief</option></select>
+        <label for="s5b">b</label><select id="s5b"><option value="">wählen</option><option>schneidend</option><option>parallel</option><option>windschief</option></select>
+        <label for="s5c">c</label><select id="s5c"><option value="">wählen</option><option>schneidend</option><option>parallel</option><option>windschief</option></select>
+      </div></div>
+    <div class="field"><label>Schnittpunkt des schneidenden Paars</label>
+      <div class="row"><span>(</span><input type="text" id="s5x" aria-label="x"><span>|</span><input type="text" id="s5y" aria-label="y"><span>|</span><input type="text" id="s5z" aria-label="z"><span>)</span></div></div>
+    <div class="field"><label>Durchschlupf: Paar und Höhenunterschied in m</label>
+      <div class="row"><select id="s5p" aria-label="Paar"><option value="">Paar</option><option>a</option><option>b</option><option>c</option></select><input type="text" id="s5h" aria-label="Höhenunterschied"></div></div>
+    <button data-check="5">Schloss 5 öffnen</button>
+    <div class="msg" id="m5"></div>
+  </section>
+
+  <!-- Stufe 6 -->
+  <section class="stage" data-stage="6" hidden>
+    <h2>Stufe 6: Die Vitrine</h2>
+    <p class="task">Schräge Scheibe durch P(4 | 3 | 1), Q(6 | 3 | 1), R(5 | 3.5 | 2). Laser ab (5 | 0 | 1.5), parallel zur y-Achse.</p>
+    <div class="field"><label>Auftreffpunkt auf der Scheibe</label>
+      <div class="row"><span>(</span><input type="text" id="s6x" aria-label="x"><span>|</span><input type="text" id="s6y" aria-label="y"><span>|</span><input type="text" id="s6z" aria-label="z"><span>)</span></div></div>
+    <button data-check="6">Letztes Schloss öffnen</button>
+    <div class="msg" id="m6"></div>
+  </section>
+
+  <!-- Ende -->
+  <section class="stage end" data-stage="7" hidden>
+    <h2>Zugriff verweigert</h2>
+    <p>Die Vitrine bleibt zu. Ihre Scheibe ist keine Gerade, sondern eine Fläche, und dafür reicht euer Werkzeug noch nicht. Fünf Schlösser habt ihr geknackt. Für das letzte braucht ihr ein neues Werkzeug: Ebenen.</p>
+    <div class="row"><span>Zeit bis hier</span><div class="big" id="endTime">00:00</div></div>
+    <p class="task" id="endDetail"></p>
+    <p><b>Fortsetzung folgt.</b></p>
+  </section>
+
+  <!-- Vitrine offen -->
+  <section class="stage end" data-stage="8" hidden>
+    <h2>Vitrine offen</h2>
+    <p>Der Laser trifft die Scheibe genau dort, wo ihr es berechnet habt. Der <b>Goldene Würfel</b> gehört euch, rein rechnerisch.</p>
+    <div class="row"><span>Zeit</span><div class="big" id="winTime">00:00</div></div>
+    <p class="task" id="winDetail"></p>
+  </section>
+
+  <footer>Mathematik, Vektorgeometrie III, Phase 1. Gerechnet wird auf Papier, hier werden nur Ergebnisse geprüft.</footer>
+</div>
+
+<script>
+(function () {
+  var stage = 0, alarms = 0, t0 = null, timerId = null, stopped = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function num(id) {
+    var v = ($(id).value || "").trim().replace(",", ".").replace("−", "-");
+    if (v === "") return NaN;
+    return Number(v);
+  }
+  function near(a, b, tol) { return Math.abs(a - b) <= (tol || 0.001); }
+  function fmt(s) { var m = Math.floor(s / 60), r = Math.floor(s % 60); return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); }
+  function elapsed() { if (!t0) return 0; return ((stopped || Date.now()) - t0) / 1000 + alarms * 30; }
+  function tick() { $("time").textContent = fmt(elapsed()); }
+
+  function drawLocks() {
+    var box = $("locks"); box.innerHTML = "";
+    for (var i = 1; i <= 6; i++) {
+      var d = document.createElement("div");
+      d.className = "lock" + (i < stage ? " done" : (i === stage ? " now" : ""));
+      d.textContent = i < stage ? "✓" : i;
+      d.setAttribute("aria-label", "Schloss " + i + (i < stage ? " offen" : ""));
+      box.appendChild(d);
+    }
+  }
+  function show(n) {
+    stage = n;
+    document.querySelectorAll("section.stage").forEach(function (s) { s.hidden = Number(s.dataset.stage) !== n; });
+    drawLocks();
+    var first = document.querySelector('section.stage[data-stage="' + n + '"] input, section.stage[data-stage="' + n + '"] select');
+    if (first) first.focus();
+  }
+  function alarm(n, text) {
+    alarms++; $("alarms").textContent = alarms;
+    var sec = document.querySelector('section.stage[data-stage="' + n + '"]');
+    sec.classList.remove("flash"); void sec.offsetWidth; sec.classList.add("flash");
+    var m = $("m" + n); m.className = "msg bad"; m.textContent = "ALARM. " + text;
+    tick();
+  }
+  function open(n) {
+    var m = $("m" + n); m.className = "msg good"; m.textContent = "Schloss " + n + " offen.";
+    setTimeout(function () { show(n + 1); }, 700);
+  }
+
+  var checks = {
+    1: function () {
+      var w = [num("s1wx"), num("s1wy"), num("s1wz")];
+      if (!(near(w[0], 5) && near(w[1], 4) && near(w[2], 1.2))) return "W stimmt nicht. Die Saalmitte liegt in der Mitte von Länge und Breite, die Höhe ist die Sockelhöhe.";
+      var v = [num("s1vx"), num("s1vy"), num("s1vz")];
+      if (!(near(v[0], -5) && near(v[1], -4) && near(v[2], -2.8))) return "Der Vektor LW stimmt nicht. Er führt von L nach W: Endpunkt minus Anfangspunkt.";
+      if (!near(num("s1len"), Math.sqrt(48.84), 0.012)) return "Die Länge stimmt nicht. Betrag: Wurzel aus der Summe der Quadrate der Komponenten.";
+      return null;
+    },
+    2: function () {
+      var d = [num("s2x"), num("s2y"), num("s2z")], r = [10, 5, 2];
+      if (d.some(isNaN) || (d[0] === 0 && d[1] === 0 && d[2] === 0)) return "Gebt alle drei Komponenten des Richtungsvektors ein.";
+      var c = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]];
+      var size = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) * Math.sqrt(129);
+      if (Math.sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]) > 1e-3 * size) return "Dieser Richtungsvektor zeigt nicht entlang des Lasers. Er führt von S nach E.";
+      if (!$("s2ja").checked && !$("s2nein").checked) return "Entscheidet, ob der Laser die Kamera trifft.";
+      if (!$("s2ja").checked) return "Prüft noch einmal: Gibt es ein t, das für alle drei Koordinaten von K passt?";
+      return null;
+    },
+    3: function () {
+      if (!(near(num("s3x"), 5) && near(num("s3y"), 7) && near(num("s3z"), 0))) return "Falscher Ort. Auf dem Boden ist z = 0. Bestimmt zuerst t daraus.";
+      return null;
+    },
+    4: function () {
+      if (!near(num("s4"), 60, 0.5)) return "Falscher Winkel. cos φ = Skalarprodukt geteilt durch das Produkt der Beträge.";
+      return null;
+    },
+    5: function () {
+      if ($("s5a").value !== "schneidend" || $("s5b").value !== "parallel" || $("s5c").value !== "windschief") return "Mindestens eine Lage stimmt nicht. Vergleicht zuerst die Richtungsvektoren, dann setzt gleich.";
+      if (!(near(num("s5x"), 4) && near(num("s5y"), 4) && near(num("s5z"), 2))) return "Der Schnittpunkt stimmt nicht. Setzt die beiden Geraden von Paar a gleich.";
+      if ($("s5p").value !== "c" || !near(num("s5h"), 2)) return "Durchschlupf falsch. Wo kreuzen sich zwei Laser nur im Grundriss? Vergleicht dort ihre Höhen.";
+      return null;
+    }
+  };
+
+  $("start").addEventListener("click", function () {
+    var name = ($("team").value || "").trim();
+    if (!name) { var m = $("m0"); m.className = "msg bad"; m.textContent = "Gebt zuerst einen Teamnamen ein."; return; }
+    $("teamOut").textContent = name;
+    t0 = Date.now(); timerId = setInterval(tick, 500);
+    show(location.hash === "#vitrine" ? 6 : 1);
+  });
+  if (location.hash === "#vitrine") {
+    $("m0").className = "msg good";
+    $("m0").textContent = "Direkter Zugang zur Vitrine (Stufe 6).";
+  }
+  document.querySelectorAll("button[data-check]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = Number(b.dataset.check);
+      if (n === 6) {
+        stopped = Date.now(); clearInterval(timerId); tick();
+        if (near(num("s6x"), 5, 0.01) && near(num("s6y"), 3.25, 0.01) && near(num("s6z"), 1.5, 0.01)) {
+          $("winTime").textContent = fmt(elapsed());
+          $("winDetail").textContent = alarms + " Alarm" + (alarms === 1 ? "" : "e") + " mit je 30 Sekunden Strafzeit.";
+          var w = $("m6"); w.className = "msg good"; w.textContent = "Scheibe erkannt. Schloss 6 offen.";
+          setTimeout(function () { show(8); }, 900);
+          return;
+        }
+        $("endTime").textContent = fmt(elapsed());
+        $("endDetail").textContent = "Davon " + alarms + " Alarm" + (alarms === 1 ? "" : "e") + " mit je 30 Sekunden Strafzeit.";
+        var m = $("m6"); m.className = "msg bad"; m.textContent = "Scheibe nicht erkannt.";
+        setTimeout(function () { show(7); }, 900);
+        return;
+      }
+      var err = checks[n]();
+      if (err) alarm(n, err); else open(n);
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var sec = document.querySelector('section.stage:not([hidden])');
+    var b = sec && sec.querySelector("button");
+    if (b) b.click();
+  });
+  drawLocks();
+})();
+</script>
+
+</body>
+</html>
